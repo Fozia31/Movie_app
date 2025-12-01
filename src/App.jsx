@@ -1,8 +1,8 @@
 import {useEffect , useState, } from 'react'
 import Search from './components/search'
-import MovieCard from './components/MovieCard'
+import MovieCard from './components/movieCard'
 import { useDebounce } from 'react-use';
-
+import { updateSearchCount } from './appwrite.js';
 
 
 const API_BASE_URL = 'https://api.themoviedb.org/3';
@@ -48,6 +48,7 @@ const App = () => {
       return
     }
     setMovieList(data.results || []);
+    updateSearchCount();
 
   }catch(error){
     console.error(`Error fetching Movies: ${error}`)
