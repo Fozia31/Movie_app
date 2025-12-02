@@ -2,7 +2,8 @@ import {useEffect , useState, } from 'react'
 import Search from './components/search'
 import MovieCard from './components/movieCard'
 import { useDebounce } from 'react-use';
-import { updateSearchCount } from './appwrite.js';
+import { updateSearchCount , getTrendingMovies} from './appwrite.js';
+import Spinner from './components/spinner.jsx'
 
 
 const API_BASE_URL = 'https://api.themoviedb.org/3';
@@ -21,8 +22,9 @@ const App = () => {
   const [ searchTerm , setSearchTerm] = useState('');
   const [ errorMessage , setErrorMessage] = useState('');
   const [ movieList , setMovieList] = useState([]);
-  const [ isloading , setIsLoading] = useState(false);
+  const [ isLoading , setIsLoading] = useState(false);
   const [debounceSearchTerm , setDebounceSearchTerm ] = useState('')
+  const [ trendingMovies , setTrendingMovies] = useState([]);
 
   useDebounce(() => setDebounceSearchTerm(searchTerm),500,[searchTerm]);
 
@@ -41,14 +43,17 @@ const App = () => {
     }
 
     const data = await response.json();
+    setMovieList(data.results || []);
     
     if (data.Response === 'False'){
       setErrorMessage(data.Error || 'Failed to fetch Movies');
       setMovieList([]);
       return
     }
-    setMovieList(data.results || []);
-    updateSearchCount();
+
+    if (query && data.results.length > 0) {
+      await updateSearchCount(query, data.results[0]);
+    }
 
   }catch(error){
     console.error(`Error fetching Movies: ${error}`)
@@ -57,10 +62,22 @@ const App = () => {
     setIsLoading(false);
   }
 }
+const loadTrendingMovies = async () => {
+        try {
+            const movies = await getTrendingMovies();
+            setTrendingMovies(movies);
+        } catch (error) {
+            console.error('Error loading trending movies:', error);
+        }
+    };
 
    useEffect(() =>{
     fetchMovies(debounceSearchTerm);
   },[debounceSearchTerm]);
+
+  useEffect(() =>{
+    loadTrendingMovies();
+  },[]);
 
   
   return (
@@ -74,22 +91,36 @@ const App = () => {
           <Search searchTerm={searchTerm} setSearchTerm={setSearchTerm}/>
         </header>
 
-        <section className="all-movies">
-          <h2 className='mt-[40px]'>All movies</h2>
-          {isloading?(
-            <p className="test-white">Loading...</p>
-          ):errorMessage?(
-            <p className="text-red-500">{errorMessage}</p>
-          ):(
-            <ul>
-              {movieList.map((movie) => (
-                <MovieCard  key={movie.id} movie={movie}/>
-              ))}
-            </ul>
-          )}
-        </section>
+        {trendingMovies.length > 0 && (
+                        <section className="trending">
+                            <h2>Trending Movies</h2>
+                            <ul>
+                                {trendingMovies.map((movie, index) => (
+                                    <li key={movie.$id}>
+                                        <p>{index + 1}</p>
+                                        <img src={movie.poster_url} alt={movie.title} />
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
+                    )}
 
-        <h1 className='text-white'>{searchTerm}</h1>
+        <section className="all-movies mt-20">
+                        <h2>All Movies</h2>
+
+                        {isLoading ? (
+                            <Spinner />
+                        ) : errorMessage ? (
+                            <p className="text-red-500">{errorMessage}</p>
+                        ) : (
+                            <ul className="bg-black/20 p-4 rounded-lg">
+                                {movieList.map((movie) => (
+                                    <MovieCard key={movie.id} movie={movie} />
+                                ))}
+                            </ul>
+                        )}
+                    </section>
+
       </div>
     </main>
   )
