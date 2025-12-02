@@ -84,3 +84,5 @@ https://api.themoviedb.org/3/search/movie?query=searchTerm
 
 📜 License
 This project is free and open-source.
+
+![Movie Search App Screenshot](public/Final-image.png)
